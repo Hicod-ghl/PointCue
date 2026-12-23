@@ -1,0 +1,7 @@
+{
+  "name": "pointcue-local-speech",
+  "private": true,
+  "dependencies": {
+    "transcribe-cpp": "0.6.0"
+  }
+}
