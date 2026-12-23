@@ -21,10 +21,17 @@ pip install -r requirements.txt
 npm ci --ignore-scripts
 ```
 
-再放好两个本地语音模型，双击 `PointCue.cmd` 就能用。模型的文件名和位置见[使用说明](docs/使用说明.md#开发与验证)。
+再下载两个语音模型，把这三个文件放进项目里的 `.asr-eval` 文件夹，没有就新建一个：
+
+| 推荐模型 | 下载这些文件 | 大小 |
+| --- | --- | --- |
+| [Qwen3-ASR 0.6B](https://huggingface.co/handy-computer/Qwen3-ASR-0.6B-gguf/tree/main)，把话转成文字 | `Qwen3-ASR-0.6B-Q8_0.gguf` | 850 MB |
+| [SenseVoiceSmall](https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/tree/main)，对准每个字的时间 | `model.int8.onnx`、`tokens.txt` | 240 MB |
+
+最后双击 `PointCue.cmd`。
 
 外观、标记整个窗口、连拍、核对导出和全部快捷键，也都在[使用说明](docs/使用说明.md)里。
 
 ## 许可证
 
-代码和说明用 [MIT](LICENSE)，随便用、随便改。宣传片可以整段转发和引用，不在 MIT 范围内，里面的音效来自音效库，不能单独拆出来用。
+代码和说明用 [MIT](LICENSE)，随便用、随便改。

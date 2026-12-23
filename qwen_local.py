@@ -16,7 +16,10 @@ from timeline import Word
 
 ROOT = Path(__file__).resolve().parent
 ASSETS = Path(os.getenv("POINTCUE_SENSEVOICE", ROOT / ".asr-eval"))
-GGUF = Path(os.getenv("POINTCUE_QWEN_GGUF", Path.home() / ".t3-desktop/userdata/speech/models/Qwen3-ASR-0.6B-Q8_0.gguf"))
+# Next to the timing model first, then where T3 keeps the same file.
+_LOCAL = ASSETS / "Qwen3-ASR-0.6B-Q8_0.gguf"
+GGUF = Path(os.getenv("POINTCUE_QWEN_GGUF") or (
+    _LOCAL if _LOCAL.is_file() else Path.home() / ".t3-desktop/userdata/speech/models" / _LOCAL.name))
 
 
 def runtime():
