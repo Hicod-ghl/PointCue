@@ -998,6 +998,24 @@ class TimelineTests(unittest.TestCase):
             with wave.open(str(folder / "voice.wav")) as f:
                 self.assertEqual(f.readframes(f.getnframes()), rec.audio)
 
+    def test_black_window_is_read_from_the_screen(self):
+        # A page in Chrome came out as a black rectangle: its own DC had nothing to give.
+        area = WindowArea(42, (100, 50, 740, 410))
+        black, page = (QImage(640, 360, QImage.Format.Format_RGB32) for _ in range(2))
+        black.fill(0xFF000000)
+        page.fill(0xFF0D1117)                 # GitHub's dark ground is dark, but not nothing
+        for own, reads in ((black, [42, 0]), (page, [42])):
+            with self.subTest(reads=reads), patch("capture.window_at", return_value=area), \
+                    patch("capture.visible_region", return_value=QRegion(100, 50, 640, 360)), \
+                    patch.object(win32gui, "ScreenToClient", return_value=(0, 0)), \
+                    patch.object(win32gui, "GetDC", side_effect=lambda h: h) as dc, patch.object(win32gui, "ReleaseDC") as done, \
+                    patch("capture.copy_region", side_effect=lambda h, *_: own if h else page) as copy:
+                image, left, top = capture.grab_window(area, 300, 200)
+            self.assertEqual([c.args[0] for c in dc.call_args_list], reads)
+            self.assertEqual([c.args[0] for c in done.call_args_list], reads)
+            self.assertEqual((left, top, image.pixelColor(9, 9).name()), (100, 50, "#0d1117"))
+            self.assertEqual(copy.call_args.args[1:3], (100, 50) if len(reads) > 1 else (0, 0))
+
     def test_gdi_real_bitmap_orientation(self):
         # Screen DC provides only a pixel format. All pixels are from an empty
         # in-memory compatible bitmap painted here, including an asymmetric dot.

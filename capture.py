@@ -152,6 +152,13 @@ def grab(x, y, bounds=None):
     return desktop_crop(left, top, w, h), left, top
 
 
+def blacked_out(image):
+    """Chrome and other windows painted by the GPU may hand out nothing but black through their own DC."""
+    small = image.scaled(64, 36, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.FastTransformation)
+    rgb = np.frombuffer(small.convertToFormat(QImage.Format.Format_RGB32).constBits(), np.uint8).reshape(-1, 4)[:, :3]
+    return (rgb.max(1) == 0).mean() > .6
+
+
 def grab_window(area, x, y):
     """Only copy exposed rectangles, with a second visibility check after capture."""
     visible = visible_region(area)
@@ -161,15 +168,21 @@ def grab_window(area, x, y):
     left, top = box.x(), box.y()
     # A composited player requires displayed pixels. The mask is applied
     # before BitBlt and the area must still belong to the chosen window.
-    source = 0 if area.composited else area.hwnd
     if area.composited and area != window_at(x, y):
         return None
-    sx, sy = (left, top) if area.composited else win32gui.ScreenToClient(source, (left, top))
-    handle = win32gui.GetDC(source)
-    try:
-        image = copy_region(handle, sx, sy, box.width(), box.height(), visible.translated(-left, -top))
-    finally:
-        win32gui.ReleaseDC(source, handle)
+
+    def read(source):
+        sx, sy = win32gui.ScreenToClient(source, (left, top)) if source else (left, top)
+        handle = win32gui.GetDC(source)
+        try:
+            return copy_region(handle, sx, sy, box.width(), box.height(), visible.translated(-left, -top))
+        finally:
+            win32gui.ReleaseDC(source, handle)
+
+    image = read(0 if area.composited else area.hwnd)
+    # The screen shows what a black client area hides. Same exposed rectangles, same check afterwards.
+    if not area.composited and area == window_at(x, y) and blacked_out(image):
+        image = read(0)
     # Discard a frame if the target moved or something covered it mid-copy.
     if area != window_at(x, y) or visible != visible_region(area):
         return None
